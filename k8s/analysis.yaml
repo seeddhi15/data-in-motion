@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: analysis
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: analysis }
+  template:
+    metadata:
+      labels: { app: analysis }
+    spec:
+      containers:
+        - name: analysis
+          image: data-in-motion/analysis:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8001
+          env:
+            - name: MONGO_URI
+              valueFrom: { secretKeyRef: { name: app-secrets, key: MONGO_URI } }
+            - name: ROOT_PATH
+              value: "/analysis"
+          readinessProbe:
+            httpGet: { path: /health, port: 8001 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: analysis
+spec:
+  selector: { app: analysis }
+  ports:
+    - port: 8001
+      targetPort: 8001
